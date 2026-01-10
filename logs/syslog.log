@@ -1,3 +1,5 @@
 Dec 24 10:15:42 localhost systemd[1]: Started Session 1 of user root.
 Dec 24 10:16:01 localhost CRON[1234]: (root) CMD (run-parts /etc/cron.hourly)
 Oct 11 22:14:15 server-01 sshd[1234]: Failed password for root from 192.168.1.50 port 22
+Oct 11 22:14:15 server-02 sshdc[1234]: Failed password for root from 192.168.1.51 port 22
+Oct 11 22:14:15 server-03 sshdd[1234]: Failed password for root from 192.168.1.52 port 22

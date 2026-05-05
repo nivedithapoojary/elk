@@ -1,0 +1,28 @@
+# ---------------- Cluster ----------------
+cluster.name: elk-cluster
+# Node roles (all nodes are master + data + ingest)
+node.roles: [master, data, ingest]
+
+# ---------------- Node ----------------
+# node.name will be set via Docker env, no need to hardcode
+# node.name: es01
+
+# ---------------- Network ----------------
+network.host: 0.0.0.0
+# Publish port mapping handled by Docker Compose
+# transport.host is automatically managed
+
+# ---------------- Discovery ----------------
+# List of all nodes in the cluster for discovery
+discovery.seed_hosts: ["es01","es02","es03"]
+cluster.initial_master_nodes: ["es01","es02","es03"]
+
+# ---------------- Paths ----------------
+path.data: /usr/share/elasticsearch/data
+path.logs: /usr/share/elasticsearch/logs
+
+# ---------------- Memory / Performance ----------------
+bootstrap.memory_lock: true
+
+# ---------------- Security ----------------
+xpack.security.enabled: false   # only for local/testing, remove in production

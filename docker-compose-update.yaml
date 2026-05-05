@@ -1,0 +1,149 @@
+version: '3.7'
+
+services:
+
+  # ---------------- Elasticsearch Nodes ----------------
+  es01:
+    image: docker.elastic.co/elasticsearch/elasticsearch:8.17.0
+    container_name: es01
+    environment:
+      - cluster.name=elk-cluster
+      - node.name=es01
+      - discovery.seed_hosts=es01,es02,es03
+      - cluster.initial_master_nodes=es01,es02,es03
+      - bootstrap.memory_lock=true
+      - xpack.security.enabled=false
+      - ES_JAVA_OPTS=-Xms1g -Xmx1g
+      - network.host=0.0.0.0
+    ulimits:
+      memlock:
+        soft: -1
+        hard: -1
+    volumes:
+      - es01-data:/usr/share/elasticsearch/data
+    ports:
+      - "9200:9200"   # Only expose first node for simplicity
+    networks:
+      - elk
+
+  es02:
+    image: docker.elastic.co/elasticsearch/elasticsearch:8.17.0
+    container_name: es02
+    environment:
+      - cluster.name=elk-cluster
+      - node.name=es02
+      - discovery.seed_hosts=es01,es02,es03
+      - cluster.initial_master_nodes=es01,es02,es03
+      - bootstrap.memory_lock=true
+      - xpack.security.enabled=false
+      - ES_JAVA_OPTS=-Xms1g -Xmx1g
+      - network.host=0.0.0.0
+    ulimits:
+      memlock:
+        soft: -1
+        hard: -1
+    volumes:
+      - es02-data:/usr/share/elasticsearch/data
+    networks:
+      - elk
+
+  es03:
+    image: docker.elastic.co/elasticsearch/elasticsearch:8.17.0
+    container_name: es03
+    environment:
+      - cluster.name=elk-cluster
+      - node.name=es03
+      - discovery.seed_hosts=es01,es02,es03
+      - cluster.initial_master_nodes=es01,es02,es03
+      - bootstrap.memory_lock=true
+      - xpack.security.enabled=false
+      - ES_JAVA_OPTS=-Xms1g -Xmx1g
+      - network.host=0.0.0.0
+    ulimits:
+      memlock:
+        soft: -1
+        hard: -1
+    volumes:
+      - es03-data:/usr/share/elasticsearch/data
+    networks:
+      - elk
+
+ # ---------------- Kibana ----------------
+  kibana:
+    image: docker.elastic.co/kibana/kibana:8.17.0
+    container_name: kibana
+    environment:
+      - ELASTICSEARCH_HOSTS=["http://es01:9200","http://es02:9200","http://es03:9200"]
+    ports:
+      - "5601:5601"
+    networks:
+      - elk
+    depends_on:
+      - es01
+      - es02
+      - es03
+    volumes:
+      - ./kibana/kibana.yaml:/usr/share/kibana/config/kibana.yaml
+
+  # ---------------- Logstash ----------------
+  logstash:
+    image: docker.elastic.co/logstash/logstash:8.17.0
+    container_name: logstash
+    environment:
+      - LS_JAVA_OPTS=-Xms512m -Xmx512m
+    volumes:
+      - ./logstash/config/logstash.conf:/usr/share/logstash/pipeline/logstash.conf:ro,Z
+      - ./logstash/config/jvm.options:/usr/share/logstash/config/jvm.options:ro,Z
+    ports:
+      - "5044:5044"
+    networks:
+      - elk
+    depends_on:
+      - es01
+      - es02
+      - es03
+
+  # ---------------- Filebeat ----------------
+  filebeat:
+    image: docker.elastic.co/beats/filebeat:8.17.0
+    container_name: filebeat
+    user: root
+    volumes:
+      - ./filebeat/filebeat.yml:/usr/share/filebeat/filebeat.yml:ro
+      - ./logs:/logs:ro
+    depends_on:
+      - logstash
+    networks:
+      - elk
+    command: sh -c "sleep 10 && filebeat -e --strict.perms=false -c /usr/share/filebeat/filebeat.yml"
+
+  # ---------------- Metricbeat ----------------
+  metricbeat:
+    image: docker.elastic.co/beats/metricbeat:8.17.0
+    container_name: metricbeat
+    user: root
+    volumes:
+      - ./metricbeat/metricbeat.yml:/usr/share/metricbeat/metricbeat.yml:ro
+      - /proc:/hostfs/proc:ro
+      - /sys/fs/cgroup:/hostfs/sys/fs/cgroup:ro
+      - /:/hostfs:ro
+    environment:
+      - ELASTICSEARCH_HOSTS=["http://es01:9200","http://es02:9200","http://es03:9200"]
+    networks:
+      - elk
+    depends_on:
+      - es01
+      - es02
+      - es03
+
+# ---------------- Volumes ----------------
+volumes:
+  es01-data:
+  es02-data:
+  es03-data:
+
+# ---------------- Network ----------------
+networks:
+  elk:
+    driver: bridge
+
